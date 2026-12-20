@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Сет-Сет</title>
+<meta name="description" content="Сет-Сет: дневник тренировок. Записывай подходы и веса, воду, протеин, креатин и другие добавки.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Сет-Сет">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#1d6a85">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#e9ece6;--panel:#f7f8f4;--ink:#18262b;--mute:#5d6b70;--line:#cdd3cb;--plate:#1d6a85;--plate-ink:#fff;--amber:#c98a0a;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12191c;--panel:#1b2529;--ink:#e6ece8;--mute:#93a3a8;--line:#2f3d42;--plate:#4fb0cf;--plate-ink:#0d1a1f;--amber:#e8b13c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12191c;--panel:#1b2529;--ink:#e6ece8;--mute:#93a3a8;--line:#2f3d42;--plate:#4fb0cf;--plate-ink:#0d1a1f;--amber:#e8b13c;color-scheme:dark}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif}
+main{max-width:560px;margin:0 auto;padding:16px 14px 40px}
+h1,h2{font-family:"Barlow Condensed",Impact,sans-serif;letter-spacing:.01em;margin:0}
+h1{font-size:34px;line-height:1}
+h2{font-size:24px;margin-bottom:10px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:18px}
+.nav{display:flex;align-items:center;gap:6px}
+.nav input{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:7px 8px}
+button{font:inherit;cursor:pointer}
+.ic{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;width:38px;height:38px}
+section{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px;margin-bottom:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+label{display:flex;flex-direction:column;font-size:13px;color:var(--mute);gap:3px;flex:1 1 90px}
+input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:9px 8px;width:100%}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--plate);outline-offset:1px}
+.add{background:var(--plate);color:var(--plate-ink);border:0;border-radius:6px;padding:11px 16px;font-weight:600;margin-top:10px;width:100%}
+.add.amber{background:var(--amber);color:#1a1200}
+ul{list-style:none;margin:12px 0 0;padding:0}
+li{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+li b{font-weight:600}
+li small,small{color:var(--mute)}
+.del{background:none;border:0;color:var(--mute);font-size:20px;padding:2px 8px}
+.empty{color:var(--mute);margin:12px 0 0}
+.sum{display:grid;gap:8px}
+.sum div{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding-top:8px}
+.sum span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.note{color:var(--mute);font-size:13px;margin-top:8px}
+.lev{border-top:1px solid var(--line);padding:10px 0}
+.lev:first-of-type{border-top:0}
+.lev .h{display:flex;justify-content:space-between;gap:10px}
+.lev .h span:last-child{font-weight:600;font-variant-numeric:tabular-nums}
+.track{position:relative;height:10px;margin:8px 0 4px;border-left:1px solid var(--line);border-right:1px solid var(--line)}
+.track::before{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;border-left:1px solid var(--mute)}
+.track i{position:absolute;top:1px;bottom:1px;border-radius:3px}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--panel);border-top:1px solid var(--line);padding:6px 10px calc(6px + env(safe-area-inset-bottom,0px));z-index:5}
+.tabs button{flex:1;background:none;border:0;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;font-size:13px;font-weight:500;border-radius:6px}
+.tabs button[aria-current="page"]{color:var(--plate)}
+.tabs svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.combo{display:flex;gap:6px}.combo input{flex:1;min-width:0}.step{flex:0 0 52px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;font-size:16px;min-height:48px}
+.bk{display:flex;align-items:center;gap:8px;flex:1 1 200px}.bk .add{margin-top:0;flex:1}.st{width:26px;height:26px;flex:none;display:inline-flex;align-items:center;justify-content:center}.st svg{width:22px;height:22px;fill:none;stroke:var(--plate);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}.spin{width:20px;height:20px;border:3px solid var(--line);border-top-color:var(--plate);border-radius:50%;animation:sp .8s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:no-preference){button{transition:filter .15s}button:active{filter:brightness(.9)}}
+</style>
+</head>
+<body>
+<main>
+  <div id="v-log">
+    <div class="top">
+      <h1>Журнал</h1>
+      <div class="nav">
+        <button class="ic" id="prev" aria-label="Предыдущий день">‹</button>
+        <input type="date" id="day" aria-label="Дата">
+        <button class="ic" id="next" aria-label="Следующий день">›</button>
+      </div>
+    </div>
+    <section>
+      <h2>Подходы</h2>
+      <div class="row">
+        <label style="flex-basis:100%">Упражнение<span class="combo"><input id="ex" placeholder="Жим лёжа" autocomplete="off"><button type="button" class="step" id="exUp" aria-label="Более новое упражнение">▲</button><button type="button" class="step" id="exDown" aria-label="Более старое упражнение">▼</button></span></label>
+        
+        <label>Вес, кг<input id="w" type="number" inputmode="decimal" step="0.5" min="0" placeholder="80"></label>
+        <label>Повторы<input id="r" type="number" inputmode="numeric" min="1" placeholder="8"></label>
+      </div>
+      <button class="add" id="addSet">Записать подход</button>
+      <ul id="sets"></ul>
+    </section>
+    <section>
+      <h2>Питьё и добавки</h2>
+      <div class="row">
+        <label>Что<select id="t">
+          <option data-u="мл">Вода</option><option data-u="г">Протеин</option><option data-u="г">Креатин</option>
+          <option data-u="мл">Кофе</option><option data-u="г">Предтреник</option><option data-u="шт">Другое</option>
+        </select></label>
+        <label>Сколько<input id="a" type="number" inputmode="decimal" step="any" min="0" placeholder="500"></label>
+        <label>Ед.<select id="u"><option>мл</option><option>г</option><option>шт</option></select></label>
+      </div>
+      <button class="add amber" id="addIn">Записать</button>
+      <ul id="intake"></ul>
+    </section>
+    <section>
+      <h2>Итог дня</h2>
+      <div class="sum" id="sum"></div>
+      <p class="note">Объём — сумма «вес × повторы» по всем подходам упражнения.</p>
+    </section>
+    <section>
+      <h2>Резервная копия</h2>
+      <div class="row">
+        <div class="bk"><button class="add" id="bkSave" type="button">Скачать копию</button><span class="st" id="bkSaveSt" aria-live="polite"></span></div>
+        <div class="bk"><button class="add amber" id="bkLoad" type="button">Загрузить копию</button><span class="st" id="bkLoadSt" aria-live="polite"></span></div>
+        <input type="file" id="bkFile" accept=".json,application/json" hidden>
+      </div>
+      <p class="note" id="bkNote">Скачай файл и положи его в облако или в избранное Telegram. Если записи пропадут, загрузи его обратно.</p>
+    </section>
+  </div>
+</main>
+
+<script>
+(function(){
+var KEY="gymlog.v1",S={sets:[],intake:[]};
+try{var raw=localStorage.getItem(KEY);if(raw){var p=JSON.parse(raw);if(p&&p.sets&&p.intake)S=p}}catch(e){}
+if(!S.exs){S.exs=[];S.sets.forEach(function(s){if(!S.exs.some(function(x){return x.toLowerCase()===s.ex.toLowerCase()}))S.exs.push(s.ex)})}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function iso(d){var m=d.getMonth()+1,k=d.getDate();return d.getFullYear()+"-"+(m<10?"0":"")+m+"-"+(k<10?"0":"")+k}
+var $=function(i){return document.getElementById(i)};
+var day=iso(new Date()),tab="log";$("day").value=day;
+function shift(n){var d=new Date(day+"T12:00:00");d.setDate(d.getDate()+n);day=iso(d);$("day").value=day;render()}
+$("prev").onclick=function(){shift(-1)};$("next").onclick=function(){shift(1)};
+$("day").onchange=function(){if(this.value){day=this.value;render()}};
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function num(x){return Math.round(x*100)/100}
+function fmt(x){return String(num(x)).replace(".",",")}
+function id(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+$("t").onchange=function(){$("u").value=this.options[this.selectedIndex].dataset.u};
+$("addSet").onclick=function(){
+  var ex=$("ex").value.trim(),w=parseFloat($("w").value),r=parseInt($("r").value,10);
+  if(!ex||isNaN(w)||!r){return}
+  S.sets.push({id:id(),d:day,ex:ex,w:w,r:r});if(!S.exs.some(function(x){return x.toLowerCase()===ex.toLowerCase()}))S.exs.push(ex);save();$("r").value="";$("r").focus();render()};
+$("addIn").onclick=function(){
+  var a=parseFloat($("a").value);if(isNaN(a)||a<=0)return;
+  S.intake.push({id:id(),d:day,t:$("t").value,a:a,u:$("u").value});save();$("a").value="";render()};
+document.addEventListener("click",function(e){
+  var b=e.target.closest("[data-del]");if(!b)return;
+  var k=b.dataset.k,i=b.dataset.del;S[k]=S[k].filter(function(x){return x.id!==i});save();render()});
+
+function step(dir){var l=exNames();if(!l.length)return;var v=$("ex").value.trim().toLowerCase(),c=l.findIndex(function(n){return n.toLowerCase()===v});
+  var i=dir>0?Math.min(c+1,l.length-1):Math.max(c-1,0);$("ex").value=l[i]}
+$("exDown").onclick=function(){step(1)};$("exUp").onclick=function(){step(-1)};
+var ICON={spin:'<span class="spin"></span>',ok:'<svg viewBox="0 0 24 24" aria-label="Готово"><path d="M5 13l4 4L19 7"/></svg>',up:'<svg viewBox="0 0 24 24" aria-label="Файл выбран"><path d="M12 19V5M6 11l6-6 6 6"/></svg>'};
+function setSt(i,k){$(i).innerHTML=k?ICON[k]:""}
+function bkNote(t){$("bkNote").textContent=t}
+function dlFile(n,t){var b=new Blob([t],{type:"application/json"}),u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=n;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000)}
+$("bkSave").onclick=function(){
+  setSt("bkSaveSt","spin");
+  var data=JSON.stringify({app:"gymlog",v:1,at:new Date().toISOString(),sets:S.sets,intake:S.intake},null,1);
+  setTimeout(function(){
+    try{dlFile("set-set-"+iso(new Date())+".json",data);setSt("bkSaveSt","ok");bkNote("Копия сохранена. Положи файл туда, где он не пропадёт.")}catch(e){setSt("bkSaveSt","");bkNote("Файл не сохранился. Попробуй ещё раз.")}
+  },700)};
+$("bkLoad").onclick=function(){$("bkFile").click()};
+$("bkFile").onchange=function(){
+  var f=this.files&&this.files[0],inp=this;if(!f)return;
+  setSt("bkLoadSt","up");
+  f.text().then(function(t){
+    var d=JSON.parse(t);if(!d||d.app!=="gymlog"||!Array.isArray(d.sets)||!Array.isArray(d.intake))throw 0;
+    var hs={},hi={},n=0;S.sets.forEach(function(x){hs[x.id]=1});S.intake.forEach(function(x){hi[x.id]=1});
+    d.sets.forEach(function(x){if(x&&typeof x.id==="string"&&!hs[x.id]&&typeof x.ex==="string"&&typeof x.d==="string"&&isFinite(x.w)&&isFinite(x.r)){S.sets.push({id:x.id,d:x.d,ex:x.ex,w:+x.w,r:+x.r});hs[x.id]=1;n++}});
+    d.intake.forEach(function(x){if(x&&typeof x.id==="string"&&!hi[x.id]&&typeof x.t==="string"&&typeof x.d==="string"&&typeof x.u==="string"&&isFinite(x.a)){S.intake.push({id:x.id,d:x.d,t:x.t,a:+x.a,u:x.u});hi[x.id]=1;n++}});
+    save();render();
+    setTimeout(function(){setSt("bkLoadSt","ok");bkNote(n?"Загружено записей: "+n+".":"Все записи из файла уже есть в журнале.")},600)
+  }).catch(function(){setSt("bkLoadSt","");bkNote("Это не копия журнала. Выбери файл копии (.json).")}).then(function(){inp.value=""})};
+function renderLog(){
+  var ds=S.sets.filter(function(s){return s.d===day}),di=S.intake.filter(function(s){return s.d===day});
+  $("sets").innerHTML=ds.length?ds.map(function(s){return'<li><span><b>'+esc(s.ex)+'</b> <small>'+fmt(s.w)+' кг × '+s.r+'</small></span><button class="del" data-k="sets" data-del="'+s.id+'" aria-label="Удалить подход">×</button></li>'}).join(""):'<p class="empty">В этот день подходов нет. Введите первый.</p>';
+  $("intake").innerHTML=di.length?di.map(function(s){return'<li><span><b>'+esc(s.t)+'</b> <small>'+fmt(s.a)+' '+s.u+'</small></span><button class="del" data-k="intake" data-del="'+s.id+'" aria-label="Удалить запись">×</button></li>'}).join(""):'<p class="empty">Пока ничего не записано.</p>';
+  var g={};ds.forEach(function(s){var k=s.ex.toLowerCase();g[k]=g[k]||{n:s.ex,c:0,top:0,v:0};g[k].c++;g[k].top=Math.max(g[k].top,s.w);g[k].v+=s.w*s.r});
+  var h="";Object.keys(g).forEach(function(k){var x=g[k];h+='<div><span><b>'+esc(x.n)+'</b><br><small>'+x.c+' подх., лучший вес '+fmt(x.top)+' кг</small></span><span>'+fmt(x.v)+' кг</span></div>'});
+  var t={};di.forEach(function(s){var k=s.t+"|"+s.u;t[k]=t[k]||{n:s.t,u:s.u,a:0};t[k].a+=s.a});
+  Object.keys(t).forEach(function(k){var x=t[k];h+='<div><span>'+esc(x.n)+'</span><span>'+fmt(x.a)+' '+x.u+'</span></div>'});
+  $("sum").innerHTML=h||'<p class="empty">Итоги появятся после первой записи.</p>';
+}
+function exNames(){var n=[],seen={};for(var i=S.sets.length-1;i>=0;i--){var e=S.sets[i].ex,k=e.toLowerCase();if(!seen[k]){seen[k]=1;n.push(e)}}return n}
+
+var FACTORS=[
+  {n:"Вода от 2 л",f:function(i){return i.filter(function(x){return x.t==="Вода"&&x.u==="мл"}).reduce(function(a,x){return a+x.a},0)>=2000}},
+  {n:"Протеин",f:function(i){return i.some(function(x){return x.t==="Протеин"})}},
+  {n:"Креатин",f:function(i){return i.some(function(x){return x.t==="Креатин"})}},
+  {n:"Кофе",f:function(i){return i.some(function(x){return x.t==="Кофе"})}},
+  {n:"Предтреник",f:function(i){return i.some(function(x){return x.t==="Предтреник"})}}
+];
+function avg(a){return a.reduce(function(s,x){return s+x},0)/a.length}
+function renderLev(){
+  var names=exNames(),sel=$("levEx"),cur=sel.value;
+  sel.innerHTML=names.map(function(n){return'<option>'+esc(n)+'</option>'}).join("");
+  if(!names.length){$("levOut").innerHTML='<p class="empty">Запишите несколько тренировок в журнале, и здесь появятся закономерности.</p>';return}
+  if(names.indexOf(cur)>-1)sel.value=cur;
+  var ex=sel.value.toLowerCase(),top={};
+  S.sets.forEach(function(s){if(s.ex.toLowerCase()===ex)top[s.d]=Math.max(top[s.d]||0,s.w)});
+  var days=Object.keys(top);
+  if(days.length<4){$("levOut").innerHTML='<p class="empty">Пока '+days.length+' из 4 дней тренировок с этим упражнением. Нужно хотя бы 4 дня.</p>';return}
+  var rows=FACTORS.map(function(F){
+    var w=[],wo=[];days.forEach(function(d){var i=S.intake.filter(function(x){return x.d===d});(F.f(i)?w:wo).push(top[d])});
+    return{n:F.n,a:w.length,b:wo.length,d:(w.length>=2&&wo.length>=2)?avg(w)-avg(wo):null}});
+  var mx=Math.max.apply(null,rows.map(function(r){return r.d===null?0:Math.abs(r.d)}))||1;
+  $("levOut").innerHTML=rows.map(function(r){
+    if(r.d===null)return'<div class="lev"><div class="h"><span>'+r.n+'</span><small>мало данных</small></div><small>'+r.a+' дн. с, '+r.b+' дн. без; нужно хотя бы по 2</small></div>';
+    var wd=Math.round(Math.abs(r.d)/mx*50),pos=r.d>=0;
+    return'<div class="lev"><div class="h"><span>'+r.n+'</span><span>'+(pos?"+":"−")+fmt(Math.abs(r.d))+' кг</span></div><div class="track"><i style="'+(pos?"left:50%;background:var(--plate)":"right:50%;background:var(--amber)")+';width:'+wd+'%"></i></div><small>'+r.a+' дн. с, '+r.b+' дн. без</small></div>'}).join("");
+}
+function render(){if(tab==="log")renderLog();else renderLev();
+  }
+render();
+})();
+</script>
+</body>
+</html>
