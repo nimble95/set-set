@@ -61,6 +61,8 @@ li small,small{color:var(--mute)}
 .bk{display:flex;align-items:center;gap:8px;flex:1 1 200px}.bk .add{margin-top:0;flex:1}.st{width:26px;height:26px;flex:none;display:inline-flex;align-items:center;justify-content:center}.st svg{width:22px;height:22px;fill:none;stroke:var(--plate);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}.spin{width:20px;height:20px;border:3px solid var(--line);border-top-color:var(--plate);border-radius:50%;animation:sp .8s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.spin{animation:none}}
 .fill{flex:1;min-width:0;text-align:left;background:none;border:0;color:inherit;padding:6px 0;min-height:44px}.cnt{font-weight:600;color:var(--plate);margin-left:6px}
 li:has(.fill){padding:2px 0}
+#hints{flex-basis:100%;border:1px solid var(--plate);border-radius:6px;overflow:hidden}
+#hints button{display:block;width:100%;min-height:44px;text-align:left;background:var(--bg);color:var(--ink);border:0;border-top:1px solid var(--line);padding:8px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:no-preference){button{transition:filter .15s}button:active{filter:brightness(.9)}}
 </style>
@@ -80,6 +82,8 @@ li:has(.fill){padding:2px 0}
       <h2>Подходы</h2>
       <div class="row">
         <label style="flex-basis:100%">Упражнение<span class="combo"><input id="ex" placeholder="Жим лёжа" autocomplete="off"><button type="button" class="step" id="exUp" aria-label="Более новое упражнение">▲</button><button type="button" class="step" id="exDown" aria-label="Более старое упражнение">▼</button></span></label>
+        <div id="hints" hidden></div>
+        <p class="note" id="exNote" role="alert" hidden style="flex-basis:100%;margin:0">Выбери упражнение из подсказок.</p>
         
         <label>Вес, кг<input id="w" type="number" inputmode="decimal" step="0.5" min="0" placeholder="80"></label>
         <label>Повторы<input id="r" type="number" inputmode="numeric" min="1" placeholder="8"></label>
@@ -117,6 +121,7 @@ li:has(.fill){padding:2px 0}
   </div>
 </main>
 
+<script src="exercises.js"></script>
 <script>
 (function(){
 var KEY="gymlog.v1",S={sets:[],intake:[]};
@@ -136,6 +141,8 @@ function id(){return Date.now().toString(36)+Math.random().toString(36).slice(2,
 $("t").onchange=function(){$("u").value=this.options[this.selectedIndex].dataset.u};
 $("addSet").onclick=function(){
   var ex=$("ex").value.trim(),w=parseFloat($("w").value),r=parseInt($("r").value,10);
+  if(LIST.length&&ex){var c=canon(ex);if(!c){$("exNote").hidden=false;hints(suggest(ex));return}ex=c;$("ex").value=c}
+  hints([]);$("exNote").hidden=true;
   if(!ex||isNaN(w)||!r){return}
   S.sets.push({id:id(),d:day,ex:ex,w:w,r:r});if(!S.exs.some(function(x){return x.toLowerCase()===ex.toLowerCase()}))S.exs.push(ex);save();$("r").value="";$("r").focus();render()};
 $("addIn").onclick=function(){
@@ -149,7 +156,17 @@ document.addEventListener("click",function(e){
   var b=e.target.closest("[data-del]");if(!b)return;
   var k=b.dataset.k,i=b.dataset.del;S[k]=S[k].filter(function(x){return x.id!==i});save();render()});
 
-function step(dir){var l=exNames();if(!l.length)return;var v=$("ex").value.trim().toLowerCase(),c=l.findIndex(function(n){return n.toLowerCase()===v});
+var LIST=window.EXERCISES||[];
+function norm(t){return String(t).toLowerCase().replace(/ё/g,"е").replace(/\s+/g," ").trim()}
+function canon(t){var n=norm(t);return LIST.filter(function(x){return norm(x)===n})[0]}
+function near(a,b){if(a===b)return true;if(a.length<3||Math.abs(a.length-b.length)>1)return false;var i=0;while(a[i]===b[i])i++;
+  return a.slice(i+1)===b.slice(i+1)||a.slice(i+1)===b.slice(i)||a.slice(i)===b.slice(i+1)||(a[i]===b[i+1]&&a[i+1]===b[i]&&a.slice(i+2)===b.slice(i+2))}
+function suggest(t){var q=norm(t).split(" ").filter(Boolean);if(!q.length)return[];
+  return LIST.filter(function(x){var w=norm(x).split(/[ -]/);return q.every(function(p){return norm(x).indexOf(p)>-1||w.some(function(v){return near(p,v.slice(0,p.length))||near(p,v)})})}).slice(0,5)}
+function hints(l){$("hints").innerHTML=l.map(function(x){return'<button type="button">'+esc(x)+'</button>'}).join("");$("hints").hidden=!l.length}
+$("ex").oninput=function(){$("exNote").hidden=true;var v=this.value;hints(canon(v)?[]:suggest(v))};
+$("hints").onclick=function(e){var b=e.target.closest("button");if(b){$("ex").value=b.textContent;hints([]);$("w").focus()}};
+function step(dir){hints([]);$("exNote").hidden=true;var l=exNames();if(LIST.length)l=l.map(canon).filter(function(x,i,a){return x&&a.indexOf(x)===i});if(!l.length)return;var v=$("ex").value.trim().toLowerCase(),c=l.findIndex(function(n){return n.toLowerCase()===v});
   var i=dir>0?Math.min(c+1,l.length-1):Math.max(c-1,0);$("ex").value=l[i]}
 $("exDown").onclick=function(){step(1)};$("exUp").onclick=function(){step(-1)};
 var ICON={spin:'<span class="spin"></span>',ok:'<svg viewBox="0 0 24 24" aria-label="Готово"><path d="M5 13l4 4L19 7"/></svg>',up:'<svg viewBox="0 0 24 24" aria-label="Файл выбран"><path d="M12 19V5M6 11l6-6 6 6"/></svg>'};
