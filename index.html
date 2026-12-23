@@ -59,6 +59,8 @@ li small,small{color:var(--mute)}
 .tabs svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .combo{display:flex;gap:6px}.combo input{flex:1;min-width:0}.step{flex:0 0 52px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;font-size:16px;min-height:48px}
 .bk{display:flex;align-items:center;gap:8px;flex:1 1 200px}.bk .add{margin-top:0;flex:1}.st{width:26px;height:26px;flex:none;display:inline-flex;align-items:center;justify-content:center}.st svg{width:22px;height:22px;fill:none;stroke:var(--plate);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}.spin{width:20px;height:20px;border:3px solid var(--line);border-top-color:var(--plate);border-radius:50%;animation:sp .8s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+.fill{flex:1;min-width:0;text-align:left;background:none;border:0;color:inherit;padding:6px 0;min-height:44px}.cnt{font-weight:600;color:var(--plate);margin-left:6px}
+li:has(.fill){padding:2px 0}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:no-preference){button{transition:filter .15s}button:active{filter:brightness(.9)}}
 </style>
@@ -140,6 +142,10 @@ $("addIn").onclick=function(){
   var a=parseFloat($("a").value);if(isNaN(a)||a<=0)return;
   S.intake.push({id:id(),d:day,t:$("t").value,a:a,u:$("u").value});save();$("a").value="";render()};
 document.addEventListener("click",function(e){
+  var f=e.target.closest("[data-fill]");
+  if(f){var x=S.sets.filter(function(s){return s.id===f.dataset.fill})[0];if(x){$("ex").value=x.ex;$("w").value=x.w;$("r").value=x.r}return}
+  var q=e.target.closest("[data-fill-in]");
+  if(q){var y=S.intake.filter(function(s){return s.id===q.dataset.fillIn})[0];if(y){$("t").value=y.t;$("u").value=y.u;$("a").value=y.a}return}
   var b=e.target.closest("[data-del]");if(!b)return;
   var k=b.dataset.k,i=b.dataset.del;S[k]=S[k].filter(function(x){return x.id!==i});save();render()});
 
@@ -170,8 +176,10 @@ $("bkFile").onchange=function(){
   }).catch(function(){setSt("bkLoadSt","");bkNote("Это не копия журнала. Выбери файл копии (.json).")}).then(function(){inp.value=""})};
 function renderLog(){
   var ds=S.sets.filter(function(s){return s.d===day}),di=S.intake.filter(function(s){return s.d===day});
-  $("sets").innerHTML=ds.length?ds.map(function(s){return'<li><span><b>'+esc(s.ex)+'</b> <small>'+fmt(s.w)+' кг × '+s.r+'</small></span><button class="del" data-k="sets" data-del="'+s.id+'" aria-label="Удалить подход">×</button></li>'}).join(""):'<p class="empty">В этот день подходов нет. Введите первый.</p>';
-  $("intake").innerHTML=di.length?di.map(function(s){return'<li><span><b>'+esc(s.t)+'</b> <small>'+fmt(s.a)+' '+s.u+'</small></span><button class="del" data-k="intake" data-del="'+s.id+'" aria-label="Удалить запись">×</button></li>'}).join(""):'<p class="empty">Пока ничего не записано.</p>';
+  var gr={},order=[];ds.forEach(function(s){var k=s.ex.toLowerCase()+"|"+s.w+"|"+s.r;if(!gr[k]){gr[k]={s:s,c:0};order.push(k)}gr[k].c++;gr[k].last=s.id});
+  $("sets").innerHTML=ds.length?order.map(function(k){var g=gr[k],s=g.s;return'<li><button type="button" class="fill" data-fill="'+s.id+'"><b>'+esc(s.ex)+'</b> <small>'+fmt(s.w)+' кг × '+s.r+'</small>'+(g.c>1?' <span class="cnt">×'+g.c+'</span>':'')+'</button><button class="del" data-k="sets" data-del="'+g.last+'" aria-label="Удалить один подход">×</button></li>'}).join(""):'<p class="empty">В этот день подходов нет. Введите первый.</p>';
+  var ig={},io=[];di.forEach(function(s){var k=s.t+"|"+s.a+"|"+s.u;if(!ig[k]){ig[k]={s:s,c:0};io.push(k)}ig[k].c++;ig[k].last=s.id});
+  $("intake").innerHTML=di.length?io.map(function(k){var g=ig[k],s=g.s;return'<li><button type="button" class="fill" data-fill-in="'+esc(s.id)+'"><b>'+esc(s.t)+'</b> <small>'+fmt(s.a)+' '+esc(s.u)+'</small>'+(g.c>1?' <span class="cnt">×'+g.c+'</span>':'')+'</button><button class="del" data-k="intake" data-del="'+esc(g.last)+'" aria-label="Удалить одну запись">×</button></li>'}).join(""):'<p class="empty">Пока ничего не записано.</p>';
   var g={};ds.forEach(function(s){var k=s.ex.toLowerCase();g[k]=g[k]||{n:s.ex,c:0,top:0,v:0};g[k].c++;g[k].top=Math.max(g[k].top,s.w);g[k].v+=s.w*s.r});
   var h="";Object.keys(g).forEach(function(k){var x=g[k];h+='<div><span><b>'+esc(x.n)+'</b><br><small>'+x.c+' подх., лучший вес '+fmt(x.top)+' кг</small></span><span>'+fmt(x.v)+' кг</span></div>'});
   var t={};di.forEach(function(s){var k=s.t+"|"+s.u;t[k]=t[k]||{n:s.t,u:s.u,a:0};t[k].a+=s.a});
