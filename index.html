@@ -65,6 +65,7 @@ li small,small{color:var(--mute)}
 li:has(.fill){padding:2px 0}
 #hints{flex-basis:100%;border:1px solid var(--plate);border-radius:6px;overflow:hidden}
 #hints button{display:block;width:100%;min-height:44px;text-align:left;background:var(--bg);color:var(--ink);border:0;border-top:1px solid var(--line);padding:8px}
+.help ol{margin:0;padding-left:20px}.help li{display:list-item;padding:4px 0;border:0}.help .url{display:block;margin-top:10px;user-select:all;-webkit-user-select:all;word-break:break-all;color:var(--plate);font-weight:600}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:no-preference){button{transition:filter .15s}button:active{filter:brightness(.9)}}
 </style>
@@ -125,10 +126,43 @@ li:has(.fill){padding:2px 0}
     <div class="top"><h1>Статистика</h1></div>
     <div id="stat"></div>
   </div>
+  <div id="v-help" class="help" hidden>
+    <div class="top"><h1>Памятка</h1></div>
+    <section>
+      <h2>Открыл из Инстаграма? Перейди в свой браузер</h2>
+      <ol>
+        <li>Нажми <b>⋯</b> в правом верхнем углу.</li>
+        <li>Выбери <b>«Открыть во внешнем браузере»</b> (название может немного отличаться).</li>
+        <li>Нет такого пункта? Скопируй ссылку и вставь её в Safari или Chrome.</li>
+      </ol>
+      <span class="url">https://nimble95.github.io/set-set/</span>
+      <button type="button" class="add" id="copyUrl">Скопировать ссылку</button>
+      <p class="note" id="copyNote" role="status">Во встроенном браузере записи хранятся отдельно, их легко потерять.</p>
+    </section>
+    <section>
+      <h2>Как скачать на iPhone</h2>
+      <ol>
+        <li>Открой сайт в <b>Safari</b>.</li>
+        <li>Нажми <b>⋯</b>, затем <b>«Поделиться»</b>. Если кнопка «Поделиться» видна сразу, жми её.</li>
+        <li>Пролистай вниз и выбери <b>«На экран „Домой“»</b>.</li>
+        <li>Оставь включённым <b>«Открыть как веб-приложение»</b> и нажми <b>«Добавить»</b>.</li>
+      </ol>
+    </section>
+    <section>
+      <h2>Как скачать на Android</h2>
+      <ol>
+        <li>Открой сайт в <b>Chrome</b>.</li>
+        <li>Нажми <b>⋮</b> в правом верхнем углу.</li>
+        <li>Выбери <b>«Добавить на главный экран»</b> или <b>«Установить приложение»</b> и подтверди.</li>
+      </ol>
+    </section>
+    <p class="note">После этого на экране появится значок «Сет-Сет». Для открытия нужен интернет. Записи в значке и в браузере могут быть разными: записывай в одном месте. Если записи уже есть в браузере, скачай там копию и загрузи её через значок.</p>
+  </div>
 </main>
 <nav class="tabs">
   <button type="button" data-tab="log" aria-current="page">Журнал</button>
   <button type="button" data-tab="stat">Статистика</button>
+  <button type="button" data-tab="help">Памятка</button>
 </nav>
 
 <script src="exercises.js"></script>
@@ -272,11 +306,16 @@ function renderStats(){
 }
 document.querySelector(".tabs").onclick=function(e){
   var b=e.target.closest("[data-tab]");if(!b)return;tab=b.dataset.tab;
-  $("v-log").hidden=tab!=="log";$("v-stat").hidden=tab!=="stat";
+  $("v-log").hidden=tab!=="log";$("v-stat").hidden=tab!=="stat";$("v-help").hidden=tab!=="help";
   this.querySelectorAll("button").forEach(function(x){if(x===b)x.setAttribute("aria-current","page");else x.removeAttribute("aria-current")});
   render();window.scrollTo(0,0)};
-function render(){if(tab==="stat")renderStats();else renderLog()}
+function render(){if(tab==="stat")renderStats();else if(tab==="log")renderLog()}
+$("copyUrl").onclick=function(){
+  var fail=function(){$("copyNote").textContent="Не скопировалось. Нажми на адрес и выбери «Скопировать»."};
+  if(!navigator.clipboard){fail();return}
+  navigator.clipboard.writeText("https://nimble95.github.io/set-set/").then(function(){$("copyNote").textContent="Ссылка скопирована. Вставь её в Safari или Chrome."},fail)};
 render();
+if(/Instagram/i.test(navigator.userAgent))document.querySelector('[data-tab="help"]').click();
 })();
 </script>
 <script src="reminder.js"></script>
