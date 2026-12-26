@@ -20,7 +20,9 @@
 *,*::before,*::after{box-sizing:inherit}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif}
-main{max-width:560px;margin:0 auto;padding:16px 14px 40px}
+main{max-width:560px;margin:0 auto;padding:16px 14px calc(90px + env(safe-area-inset-bottom,0px))}
+.tot{display:flex;gap:8px;text-align:center}.tot div{flex:1}.tot b{display:block;font:700 28px/1.1 "Barlow Condensed",Impact,sans-serif;color:var(--plate)}.tot small{font-size:13px}
+.bars{display:flex;align-items:flex-end;gap:6px;margin-top:10px}.bars span{flex:1;max-width:56px;text-align:center;font-size:12px;color:var(--mute)}.bars i{display:block;background:var(--plate);border-radius:3px 3px 0 0;margin:2px 0}
 h1,h2{font-family:"Barlow Condensed",Impact,sans-serif;letter-spacing:.01em;margin:0}
 h1{font-size:34px;line-height:1}
 h2{font-size:24px;margin-bottom:10px}
@@ -119,7 +121,15 @@ li:has(.fill){padding:2px 0}
       <p class="note" id="bkNote">Скачай файл и положи его в облако или в избранное Telegram. Если записи пропадут, загрузи его обратно.</p>
     </section>
   </div>
+  <div id="v-stat" hidden>
+    <div class="top"><h1>Статистика</h1></div>
+    <div id="stat"></div>
+  </div>
 </main>
+<nav class="tabs">
+  <button type="button" data-tab="log" aria-current="page">Журнал</button>
+  <button type="button" data-tab="stat">Статистика</button>
+</nav>
 
 <script src="exercises.js"></script>
 <script>
@@ -231,8 +241,41 @@ function renderLev(){
     var wd=Math.round(Math.abs(r.d)/mx*50),pos=r.d>=0;
     return'<div class="lev"><div class="h"><span>'+r.n+'</span><span>'+(pos?"+":"−")+fmt(Math.abs(r.d))+' кг</span></div><div class="track"><i style="'+(pos?"left:50%;background:var(--plate)":"right:50%;background:var(--amber)")+';width:'+wd+'%"></i></div><small>'+r.a+' дн. с, '+r.b+' дн. без</small></div>'}).join("");
 }
-function render(){if(tab==="log")renderLog();else renderLev();
-  }
+function dm(d){return new Date(d+"T12:00:00").toLocaleDateString("ru-RU",{day:"numeric",month:"short"})}
+function box(n,t){return'<div><b>'+n+'</b><small>'+t+'</small></div>'}
+function renderStats(){
+  var ex={},days={},vol=0;
+  S.sets.forEach(function(s){
+    var name=canon(s.ex)||s.ex,k=name.toLowerCase(),x=ex[k]=ex[k]||{n:name,c:0,v:0,reps:0,d:{}};
+    var p=x.d[s.d]=x.d[s.d]||{w:0,r:0};
+    x.c++;x.v+=s.w*s.r;x.reps+=s.r;vol+=s.w*s.r;days[s.d]=1;
+    if(s.w>p.w||(s.w===p.w&&s.r>p.r)){p.w=s.w;p.r=s.r}
+  });
+  var list=Object.keys(ex).map(function(k){return ex[k]}).sort(function(a,b){return Object.keys(b.d).sort().pop().localeCompare(Object.keys(a.d).sort().pop())});
+  var h=list.length?'<section class="tot">'+box(Object.keys(days).length,"дней в зале")+box(S.sets.length,"подходов")+box(fmt(vol),"кг поднято")+'</section>':'<section><p class="empty" style="margin:0">Запиши подход в журнале или загрузи копию, и здесь появится статистика.</p></section>';
+  list.forEach(function(x){
+    var ds=Object.keys(x.d).sort(),own=ds.every(function(d){return!x.d[d].w});
+    var val=function(d){return own?x.d[d].r:x.d[d].w},unit=own?" повт.":" кг";
+    var best=Math.max.apply(null,ds.map(val)),diff=num(val(ds[ds.length-1])-val(ds[0]));
+    h+='<section><h2>'+esc(x.n)+'</h2><div class="sum">'+
+      '<div><span>Рекорд</span><span><b>'+fmt(best)+unit+'</b></span></div>'+
+      '<div><span>Тренировок / подходов / повторов</span><span>'+ds.length+' / '+x.c+' / '+x.reps+'</span></div>'+
+      (own?'':'<div><span>Объём (вес × повторы)</span><span>'+fmt(x.v)+' кг</span></div>')+
+      '<div><span>С первого раза</span><span>'+(ds.length<2?"пока одна тренировка":(diff>0?"+":"")+fmt(diff)+unit)+'</span></div></div>'+
+      '<div class="bars">'+ds.slice(-7).map(function(d){return'<span>'+fmt(val(d))+'<i style="height:'+(best?Math.round(val(d)/best*60)+4:4)+'px"></i>'+dm(d)+'</span>'}).join("")+'</div></section>';
+  });
+  if(list.length)h+='<p class="note">Другими упражнениями вы не занимались.</p>';
+  var t={};S.intake.forEach(function(s){var k=s.t+"|"+s.u,x=t[k]=t[k]||{n:s.t,u:s.u,a:0,d:{}};x.a+=s.a;x.d[s.d]=1});
+  var keys=Object.keys(t);
+  if(keys.length)h+='<section style="margin-top:14px"><h2>Питьё и добавки</h2><div class="sum">'+keys.map(function(k){var x=t[k];return'<div><span>'+esc(x.n)+'<br><small>дней: '+Object.keys(x.d).length+'</small></span><span>'+fmt(x.a)+' '+esc(x.u)+'</span></div>'}).join("")+'</div></section>';
+  $("stat").innerHTML=h;
+}
+document.querySelector(".tabs").onclick=function(e){
+  var b=e.target.closest("[data-tab]");if(!b)return;tab=b.dataset.tab;
+  $("v-log").hidden=tab!=="log";$("v-stat").hidden=tab!=="stat";
+  this.querySelectorAll("button").forEach(function(x){if(x===b)x.setAttribute("aria-current","page");else x.removeAttribute("aria-current")});
+  render();window.scrollTo(0,0)};
+function render(){if(tab==="stat")renderStats();else renderLog()}
 render();
 })();
 </script>
